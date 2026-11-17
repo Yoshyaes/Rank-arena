@@ -21,7 +21,7 @@ function getCommentary(score, totalRounds, mode) {
   if (pct >= 0.9)  return 'So close to perfect.';
   if (pct >= 0.7)  return 'Impressive knowledge.';
   if (pct >= 0.5)  return 'Not bad. Can you do better?';
-  if (pct >= 0.2)  return 'Keep playing, you will improve.';
+  if (pct >= 0.2)  return 'Rough set. A fresh one lands tomorrow.';
   return 'Better luck next time.';
 }
 
