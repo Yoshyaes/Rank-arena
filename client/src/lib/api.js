@@ -7,6 +7,7 @@
  *   { apiUrl, nonce, siteUrl, userId, isAdmin }
  * If absent, falls back to `/wp-json/rank-arena/v1` (works when served from same origin).
  */
+import { isArenaLook } from './look';
 
 const ctx = typeof window !== 'undefined' ? window.rankArena : null;
 const API_BASE = ctx?.apiUrl || '/wp-json/rank-arena/v1';
@@ -137,6 +138,8 @@ export function shareImageUrl({ score, total, number, statCategory, trail, strea
     s: String(score), t: String(total), n: String(number),
     c: statCategory, trail, streak: String(streak), d: date,
   });
+  // Arena look: ask for the redrawn card (TTF fonts, trophy, no purple).
+  if (isArenaLook()) params.set('v', '2');
   return `${API_BASE}/share/image?${params.toString()}`;
 }
 

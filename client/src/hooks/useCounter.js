@@ -5,7 +5,7 @@ import { reducedMotion } from '../lib/touchKit';
  * Animates a number from 0 to target value with ease-out cubic.
  * Returns the formatted display string based on stat category.
  */
-export default function useCounter(targetValue, { duration = 600, shouldAnimate = false, statCategory = 'metacritic' } = {}) {
+export default function useCounter(targetValue, { duration = 600, shouldAnimate = false, statCategory = 'metacritic', format = null } = {}) {
   const [currentValue, setCurrentValue] = useState(0);
   const rafRef = useRef(null);
 
@@ -46,6 +46,8 @@ export default function useCounter(targetValue, { duration = 600, shouldAnimate 
     };
   }, [targetValue, duration, shouldAnimate]);
 
+  // The arena look (visual pass 2026-12-11) passes its own short format.
+  if (format) return format(currentValue);
   return formatStat(currentValue, statCategory, targetValue != null && currentValue === targetValue);
 }
 

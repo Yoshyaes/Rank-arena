@@ -1,5 +1,6 @@
 import useAdClearance from '../hooks/useAdClearance';
 import { haptic } from '../lib/touchKit';
+import { isArenaLook } from '../lib/look';
 
 function truncate(str, max) {
   return str.length > max ? str.slice(0, max - 1) + '…' : str;
@@ -24,7 +25,12 @@ export function barPrompt(inputMode, hasSelection) {
   return hasSelection ? 'Or click the card again' : 'Click a card, then confirm';
 }
 
-export default function ActionButtons({
+export default function ActionButtons(props) {
+  if (isArenaLook()) return <ArenaActionButtons {...props} />;
+  return <ClassicActionButtons {...props} />;
+}
+
+function ClassicActionButtons({
   onHigher, onLower, disabled = false,
   gameATitle, gameBTitle, selectedCard, onConfirm, statCategory,
   inputMode = 'touch',
@@ -92,7 +98,9 @@ export default function ActionButtons({
         {!disabled ? (
           <p className="ra-touch-prompt" aria-live="polite">{barPrompt(inputMode, !!selectedCard)}</p>
         ) : null}
-        {selectedCard && onConfirm ? (
+        {/* While the answer is showing (disabled), CONFIRM PICK steps aside and
+            the two picks sit dimmed: nothing in the bar looks pressable. */}
+        {selectedCard && onConfirm && !disabled ? (
           <button
             onClick={() => { haptic('heavy', [20, 40, 20]); onConfirm(); }}
             className="tag-btn-primary tag-btn-xl w-full"
@@ -106,6 +114,7 @@ export default function ActionButtons({
               onClick={() => { haptic('tap', 15); onHigher(); }}
               disabled={disabled}
               className="tag-btn-primary tag-btn-xl flex-1"
+              style={disabled ? { opacity: 0.35 } : undefined}
             >
               <span className="truncate">{nameA}</span>
             </button>
@@ -113,11 +122,96 @@ export default function ActionButtons({
               onClick={() => { haptic('tap', 15); onLower(); }}
               disabled={disabled}
               className="tag-btn-ghost tag-btn-xl flex-1"
-              style={{ background: 'var(--tag-accent-purple)', color: 'var(--tag-surface-void)', borderColor: 'var(--tag-accent-purple)' }}
+              style={{ background: 'var(--tag-accent-purple)', color: 'var(--tag-surface-void)', borderColor: 'var(--tag-accent-purple)', ...(disabled ? { opacity: 0.35 } : null) }}
             >
               <span className="truncate">{nameB}</span>
             </button>
           </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// Arena look (visual pass 2026-12-11, plan B7 and B9): two equal choices in
+// the cards' colours with arrows pointing at their card, full names that wrap,
+// and a phone bar that steps aside while the answer is on screen.
+function ArenaActionButtons({
+  onHigher, onLower, disabled = false,
+  gameATitle, gameBTitle, selectedCard, onConfirm,
+  inputMode = 'touch', onNext = null,
+}) {
+  const nameA = gameATitle || 'Left';
+  const nameB = gameBTitle || 'Right';
+  const adClearance = useAdClearance();
+  const canConfirm = !!(selectedCard && onConfirm && !disabled);
+  // The bar hides while a reveal plays; once the round can move on it offers Next.
+  const barHidden = disabled && !onNext;
+
+  const pickA = (
+    <button
+      type="button"
+      onClick={() => { haptic('tap', 15); onHigher(); }}
+      disabled={disabled}
+      className={`ra2-pick ra2-pick--a${selectedCard === 'a' ? ' is-selected' : ''}`}
+    >
+      <span className="ra2-pick-arrow" aria-hidden="true">&#9664;</span>
+      <span className="ra2-pick-name">{nameA}</span>
+    </button>
+  );
+  const pickB = (
+    <button
+      type="button"
+      onClick={() => { haptic('tap', 15); onLower(); }}
+      disabled={disabled}
+      className={`ra2-pick ra2-pick--b${selectedCard === 'b' ? ' is-selected' : ''}`}
+    >
+      <span className="ra2-pick-name">{nameB}</span>
+      <span className="ra2-pick-arrow" aria-hidden="true">&#9654;</span>
+    </button>
+  );
+  const next = onNext ? (
+    <button type="button" onClick={onNext} className="ra2-next">Next round &rarr;</button>
+  ) : null;
+
+  return (
+    <>
+      <div className="ra2-actions">
+        {next || <div className="ra2-picks">{pickA}{pickB}</div>}
+      </div>
+
+      {/* Phone bar. `sm:hidden` stays in step with MOBILE_BREAKPOINT (640) in
+          useMobileConfirm; the offset and ad-clearance floor are the same as
+          the classic bar's (see ClassicActionButtons above). */}
+      <div
+        className={`sm:hidden ra2-bar${barHidden ? ' is-hidden' : ''}`}
+        aria-hidden={barHidden ? 'true' : undefined}
+        style={{
+          '--ra-ad-clearance': `${adClearance}px`,
+          position: 'fixed',
+          bottom: 'max(calc(var(--ra-bottom-offset, 64px) + env(safe-area-inset-bottom, 0px)), var(--ra-ad-clearance, 0px))',
+          left: 0,
+          right: 0,
+          zIndex: 50,
+        }}
+      >
+        {next ? next : (
+          <>
+            {!disabled ? (
+              <p className="ra-touch-prompt" aria-live="polite">{barPrompt(inputMode, !!selectedCard)}</p>
+            ) : null}
+            {canConfirm ? (
+              <button
+                type="button"
+                onClick={() => { haptic('heavy', [20, 40, 20]); onConfirm(); }}
+                className={`ra2-confirm ra2-confirm--${selectedCard}`}
+              >
+                CONFIRM PICK
+              </button>
+            ) : (
+              <div className="ra2-picks">{pickA}{pickB}</div>
+            )}
+          </>
         )}
       </div>
     </>

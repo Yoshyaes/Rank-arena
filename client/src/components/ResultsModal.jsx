@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import ShareCard from './ShareCard';
+import { Flame } from './Arena';
+import { isArenaLook } from '../lib/look';
 
 // R6: the theme's share-discord.js / share-text.js overlays check this
 // before building their own floating buttons, since Copy Result and Share
@@ -42,6 +44,7 @@ export default function ResultsModal({
   date,
   streak,
   mode = 'challenge',
+  best = 0,
   onPlayEndless,
   onPlayAgain,
   onViewLeaderboard,
@@ -136,6 +139,97 @@ export default function ResultsModal({
     : percentage >= 40
     ? 'var(--tag-accent-cyan)'
     : 'var(--tag-status-error)';
+
+  const shareSheet = showShare && (
+    <ShareCard
+      score={score}
+      totalRounds={totalRounds}
+      results={results}
+      statCategory={statCategory}
+      statLabel={statLabel}
+      challengeNumber={challengeNumber}
+      date={date}
+      streak={streak}
+      onClose={() => setShowShare(false)}
+    />
+  );
+
+  if (isArenaLook()) {
+    // Arena look (visual pass 2026-12-11, plan B10): trophy header, the score
+    // as a big "7/10", the round trail as pips, Share as the one primary
+    // button and Endless as an outline. Endless game over uses the same panel.
+    const challenge = mode === 'challenge';
+    const tier = !challenge ? 'endless'
+      : isPerfect ? 'perfect' : percentage >= 70 ? 'good' : percentage >= 40 ? 'mid' : 'low';
+    const title = challenge
+      ? (isPerfect ? 'Flawless' : percentage >= 70 ? 'Solid Run' : 'Done')
+      : (score > 10 ? 'Hot Streak' : 'Game Over');
+    return (
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Game results">
+        <div className="ra2-scrim absolute inset-0" />
+        <div ref={panelRef} className="tag-anim-slide-up ra2-results relative w-full sm:max-w-md mx-0 sm:mx-4">
+          <button ref={closeBtnRef} onClick={close} aria-label="Close results" className="ra-close-btn ra2-close">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <div className="ra2-results-art" aria-hidden="true" />
+          <div className="ra2-results-body">
+            <h2 className="ra2-results-title">{title}</h2>
+            {challenge && <p className="ra2-results-sub">Daily #{challengeNumber} &middot; {statLabel}</p>}
+            <p className={`ra2-bigscore is-${tier}`}>
+              {score}{challenge && <small>/{totalRounds}</small>}
+            </p>
+            {!challenge && <p className="ra2-results-sub">Best run {Math.max(best || 0, score)}</p>}
+            <p className="ra2-results-line">{commentary}</p>
+            {results.length > 0 && (
+              <div className="ra2-trail" role="img" aria-label={`${score} right out of ${results.length}`}>
+                {results.map((r, i) => (
+                  <i
+                    key={r.round ?? i}
+                    className={`${r.correct ? 'is-ok' : 'is-no'}${showEmojis ? ' is-in' : ''}`}
+                    style={{ transitionDelay: `${i * 50}ms` }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d={r.correct ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12'} />
+                    </svg>
+                  </i>
+                ))}
+              </div>
+            )}
+            {challenge && streak && streak.current > 0 && (
+              <p className="ra2-results-streak">
+                <span className="ra2-streak"><Flame />{streak.current}-day streak<span className="ra2-dot">&middot;</span>Best {streak.longest}</span>
+              </p>
+            )}
+            <div className="ra2-results-actions">
+              {challenge && (
+                <button onClick={() => { vibrate(15); setShowShare(true); }} className="ra2-btn ra2-btn--primary">
+                  Share Results
+                </button>
+              )}
+              {onPlayEndless && challenge && (
+                <button onClick={onPlayEndless} className="ra2-btn ra2-btn--outline">
+                  Play Endless Mode &rarr;
+                </button>
+              )}
+              {onPlayAgain && !challenge && (
+                <button onClick={onPlayAgain} className="ra2-btn ra2-btn--primary">
+                  Play Again
+                </button>
+              )}
+              {onViewLeaderboard && (
+                <button onClick={onViewLeaderboard} className="ra2-btn ra2-btn--text">
+                  View Leaderboard
+                </button>
+              )}
+            </div>
+          </div>
+          {shareSheet}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -323,19 +417,7 @@ export default function ResultsModal({
         </div>
 
         {/* Share overlay (full sheet) */}
-        {showShare && (
-          <ShareCard
-            score={score}
-            totalRounds={totalRounds}
-            results={results}
-            statCategory={statCategory}
-            statLabel={statLabel}
-            challengeNumber={challengeNumber}
-            date={date}
-            streak={streak}
-            onClose={() => setShowShare(false)}
-          />
-        )}
+        {shareSheet}
       </div>
     </div>
   );

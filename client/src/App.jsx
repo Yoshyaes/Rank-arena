@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import Challenge from './pages/Challenge';
 import Endless from './pages/Endless';
 import LeaderboardPage from './pages/LeaderboardPage';
+import { isArenaLook } from './lib/look';
 
 const tabs = [
   { to: '/',            label: 'Daily',     end: true },
@@ -16,7 +17,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <div className="w-full mx-auto max-w-[1100px] px-3 sm:px-5 pb-48 sm:pb-10">
+        <div className={`w-full mx-auto max-w-[1100px] px-3 sm:px-5 pb-48 sm:pb-10${isArenaLook() ? ' ra2-look' : ''}`}>
           <nav
             aria-label="Rank Arena sections"
             className="ra-tab-nav mb-4"

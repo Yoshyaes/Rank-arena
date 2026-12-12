@@ -1,14 +1,54 @@
 import { useState, useEffect, useCallback } from 'react';
 import { fetchDailyLeaderboard, fetchEndlessLeaderboard, fetchUserStats, getLoginUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { isArenaLook } from '../lib/look';
 
 const PAGE_SIZE = 20;
 const YOUR_STATS_THRESHOLD = 10;
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
+// Arena look (visual pass 2026-12-11, plan B12/B13): drawn medals in place of
+// the emoji, and the top three on a small podium.
+const MEDAL_TONES = [
+  { face: '#FFC94A', rim: '#B8860B', ribbon: '#22C5D4' },
+  { face: '#D9DEE8', rim: '#8B95A8', ribbon: '#8B7BFF' },
+  { face: '#E08A4B', rim: '#8A4B1F', ribbon: '#22C5D4' },
+];
+
+export function Medal({ rank, size = 28 }) {
+  const t = MEDAL_TONES[rank - 1];
+  if (!t) return null;
+  return (
+    <svg className="ra2-medal" width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={`Rank ${rank}`}>
+      <path d="M9 2h6l3 9h-6z" fill={t.ribbon} />
+      <path d="M23 2h-6l-3 9h6z" fill={t.ribbon} opacity=".75" />
+      <circle cx="16" cy="20" r="10" fill={t.rim} />
+      <circle cx="16" cy="20" r="8" fill={t.face} />
+      <text x="16" y="24.5" textAnchor="middle" fontFamily="Bungee, sans-serif" fontSize="11" fill="#0B0F1A">{rank}</text>
+    </svg>
+  );
+}
+
+function Podium({ top }) {
+  const order = [top[1], top[0], top[2]].filter(Boolean);
+  return (
+    <div className="ra2-podium">
+      {order.map((e) => (
+        <div key={`${e.userId || e.displayName}-${e.rank}`} className={`ra2-podium-step is-${e.rank}`}>
+          <Medal rank={e.rank} size={e.rank === 1 ? 40 : 32} />
+          <span className="ra2-podium-name">{e.displayName}</span>
+          <span className="ra2-podium-score">{e.score}</span>
+          <span className="ra2-podium-block" aria-hidden="true">{e.rank}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Leaderboard() {
   const { user } = useAuth();
+  const arena = isArenaLook();
   const [tab, setTab] = useState('daily');
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +96,8 @@ export default function Leaderboard() {
   }, [loading, user, total]);
 
   const retry = useCallback(() => setRetryCount(c => c + 1), []);
+  // Arena look: the first three entries (ranks 1-3, ties included) go on the podium.
+  const podium = arena ? data.slice(0, 3).filter((e) => e.rank <= 3) : [];
 
   const loadMore = useCallback(async () => {
     setLoadingMore(true);
@@ -148,8 +190,9 @@ export default function Leaderboard() {
         </div>
       ) : (
         <>
+          {podium.length > 0 && <Podium top={podium} />}
           <div className="space-y-2">
-            {data.map((entry) => (
+            {data.slice(podium.length).map((entry) => (
               <div
                 key={`${entry.userId || entry.displayName}-${entry.score}-${entry.rank}`}
                 className="tag-card-flat flex items-center gap-4 px-4 py-3"

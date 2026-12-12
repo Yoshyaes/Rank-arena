@@ -1,0 +1,747 @@
+/* Rank Arena: the arena look (visual pass 2026-12-11).
+ * Everything here hangs off .ra2-* classes that only render when
+ * window.rankArena.visual >= 2 (lib/look.js), so the classic look is
+ * untouched. Class names avoid the ones the theme shell's arena CSS targets
+ * (.ra-cover, .ra-title-block, .ra-card-title, .ra-stat-label,
+ * [class*="rounded-tag-md"], .bg-accent-purple, inline 8-10px font sizes),
+ * so the new layout holds with or without that theme block.
+ * Colours: cyan is the left card, violet the right card and the VS disc
+ * (Fred's call 1); everything else stays TAG cyan. */
+
+#rank-arena-root .ra2-look {
+  --ra-a: #22C5D4;
+  --ra-a-rgb: 34, 197, 212;
+  --ra-b: #8B7BFF;
+  --ra-b-rgb: 139, 123, 255;
+  --ra-win: #22C55E;
+  --ra-win-rgb: 34, 197, 94;
+  --ra-lose: #EF4444;
+  --ra-lose-rgb: 239, 68, 68;
+  --ra-gold: #FFC94A;
+  --ra-ink: #0B0F1A;
+  --ra-text: #F0F2F7;
+  --ra-dim: #AEB7C8;
+  --ra2-cov: 168px;
+  --ra2-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --ra2-display: 'Bungee', 'Space Grotesk', sans-serif;
+}
+
+/* Two type voices (B13): micro-labels move from the pixel font to Space Grotesk. */
+#rank-arena-root .ra2-look .tag-pixel-label {
+  font-family: var(--ra2-body);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+#rank-arena-root .ra2-look .ra-tab-nav { margin-bottom: 10px !important; }
+
+/* ---------- B1: the stage ---------- */
+#rank-arena-root .ra2-stage {
+  position: relative;
+  padding: 12px 18px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -5%, rgba(var(--ra-a-rgb), 0.22), transparent 70%),
+    radial-gradient(ellipse 45% 55% at 0% 100%, rgba(var(--ra-a-rgb), 0.16), transparent 75%),
+    radial-gradient(ellipse 45% 55% at 100% 100%, rgba(var(--ra-b-rgb), 0.18), transparent 75%),
+    linear-gradient(180deg, #121A33 0%, #0D1224 60%, #0B0F1A 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+/* The painted arena fades in once ArenaStage has it (after the first round shows). */
+#rank-arena-root .ra2-stage::before,
+#rank-arena-root .ra2-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+#rank-arena-root .ra2-stage::before {
+  background: var(--ra2-stage-img, none) center 30% / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#rank-arena-root .ra2-stage.is-lit::before { opacity: 1; }
+/* A calm, darker centre where the cards sit. */
+#rank-arena-root .ra2-stage::after {
+  background: radial-gradient(ellipse 62% 56% at 50% 52%, rgba(8, 11, 20, 0.62), rgba(8, 11, 20, 0.12) 78%);
+}
+#rank-arena-root .ra2-stage > :not(.ra2-bar) { position: relative; z-index: 1; }
+
+/* ---------- B2: scoreboard strip ---------- */
+#rank-arena-root .ra2-board {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px 6px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(8, 11, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font: 700 12px/1 var(--ra2-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ra-dim);
+}
+#rank-arena-root .ra2-board-l { justify-self: start; white-space: nowrap; }
+#rank-arena-root .ra2-board-m { justify-self: center; }
+#rank-arena-root .ra2-board-r { justify-self: end; display: flex; gap: 12px; align-items: center; white-space: nowrap; }
+#rank-arena-root .ra2-board b {
+  font: 400 20px/1 var(--ra2-display);
+  color: var(--ra-text);
+  letter-spacing: 0;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+#rank-arena-root .ra2-pips { display: flex; gap: 7px; align-items: center; }
+#rank-arena-root .ra2-pips i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+#rank-arena-root .ra2-pips i.is-ok { background: var(--ra-win); box-shadow: 0 0 8px rgba(var(--ra-win-rgb), 0.6); }
+#rank-arena-root .ra2-pips i.is-no { background: var(--ra-lose); box-shadow: 0 0 8px rgba(var(--ra-lose-rgb), 0.5); }
+#rank-arena-root .ra2-pips i.is-now { background: var(--ra-gold); box-shadow: 0 0 10px rgba(255, 201, 74, 0.8); transform: scale(1.15); }
+
+#rank-arena-root .ra2-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ra-gold);
+  font: 700 13px/1 var(--ra2-body);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+#rank-arena-root .ra2-flame { width: 13px; height: 16px; flex: none; }
+#rank-arena-root .ra2-streak-short { display: none; }
+
+/* ---------- B3: the question ---------- */
+#rank-arena-root .ra2-q {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0 12px;
+  font: 400 22px/1.1 var(--ra2-display);
+  color: var(--ra-text);
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+#rank-arena-root .ra2-q img { width: 34px; height: 34px; flex: none; }
+
+/* ---------- B1/B4: two cards round a VS disc ---------- */
+#rank-arena-root .ra2-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: clamp(64px, 10%, 96px);
+}
+#rank-arena-root .ra2-col { display: flex; }
+
+#rank-arena-root .ra2-card {
+  --acc: var(--ra-a);
+  --acc-rgb: var(--ra-a-rgb);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  text-align: left;
+  color: var(--ra-text);
+  font-family: var(--ra2-body);
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(21, 26, 43, 0.96), rgba(11, 15, 26, 0.98));
+  /* The frame is a ring drawn outside the box, so it is whole above the cover (audit 5). */
+  box-shadow:
+    0 0 0 2px rgba(var(--acc-rgb), 0.55),
+    0 16px 34px rgba(0, 0, 0, 0.5),
+    0 0 28px rgba(var(--acc-rgb), 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+}
+#rank-arena-root .ra2-card.ra2-card--b { --acc: var(--ra-b); --acc-rgb: var(--ra-b-rgb); }
+#rank-arena-root .ra2-card.tag-card::before { display: none; }
+#rank-arena-root .ra2-card:disabled { cursor: default; }
+#rank-arena-root .ra2-card.is-waiting { opacity: 0.8; }
+@media (hover: hover) {
+  #rank-arena-root .ra2-card:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 3px var(--acc),
+      0 20px 40px rgba(0, 0, 0, 0.55),
+      0 0 36px rgba(var(--acc-rgb), 0.4);
+  }
+}
+/* B8: focus is a dashed white ring; "picked" is a lift and a glow in the card's colour. */
+#rank-arena-root .ra2-card.tag-card:focus { outline: none; }
+#rank-arena-root .ra2-card.tag-card:focus-visible {
+  outline: 2px dashed rgba(240, 242, 247, 0.9);
+  outline-offset: 5px;
+}
+#rank-arena-root .ra2-card.is-selected,
+#rank-arena-root .ra2-card.is-selected:hover:not(:disabled) {
+  transform: translateY(-6px);
+  box-shadow:
+    0 0 0 3px var(--acc),
+    0 0 44px rgba(var(--acc-rgb), 0.6),
+    0 22px 44px rgba(0, 0, 0, 0.55);
+}
+#rank-arena-root .ra2-card.tag-card[data-swipe="armed"] {
+  box-shadow: 0 0 0 3px var(--acc), 0 18px 40px rgba(var(--acc-rgb), 0.4);
+}
+#rank-arena-root .ra2-card .ra-swipe-chip { border-color: var(--acc); }
+#rank-arena-root .ra2-card .ra-swipe-chip[data-armed="true"] { background: var(--acc); }
+
+/* The art: taller cover, title and chips laid on it like a trading card. */
+#rank-arena-root .ra2-art {
+  position: relative;
+  height: var(--ra2-cov);
+  flex: none;
+  overflow: hidden;
+  background: #1E2438;
+}
+#rank-arena-root .ra2-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  object-fit: cover;
+  transition: filter 0.35s ease;
+}
+#rank-arena-root .ra2-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 15, 26, 0) 36%, rgba(11, 15, 26, 0.55) 62%, rgba(11, 15, 26, 0.97) 100%);
+}
+#rank-arena-root .ra2-nameplate {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+}
+#rank-arena-root .ra2-name {
+  margin: 0;
+  font: 800 19px/1.15 var(--ra2-body);
+  color: #fff;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#rank-arena-root .ra2-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 22px;
+  font: 500 12px/1 var(--ra2-body);
+  color: #D5DBE6;
+}
+#rank-arena-root .ra2-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.13);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* B5: the mystery slot. */
+#rank-arena-root .ra2-slot {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
+  min-height: 72px;
+  margin: 10px 12px 12px;
+  padding: 8px 8px 7px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(var(--acc-rgb), 0.6);
+  background: radial-gradient(ellipse at 50% 120%, rgba(var(--acc-rgb), 0.22), rgba(8, 11, 20, 0.9) 70%);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+#rank-arena-root .ra2-val {
+  font: 400 38px/1 var(--ra2-display);
+  font-size: min(38px, calc(125cqw / var(--len, 4)));
+  white-space: nowrap;
+  color: var(--acc);
+  text-shadow: 0 0 18px rgba(var(--acc-rgb), 0.55);
+}
+#rank-arena-root .ra2-unit {
+  margin-top: 5px;
+  font: 700 11px/1 var(--ra2-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ra-dim);
+  white-space: nowrap;
+}
+#rank-arena-root .ra2-card.is-revealed .ra2-slot { border-style: solid; }
+#rank-arena-root .ra2-card.is-revealed .ra2-val { color: var(--ra-text); text-shadow: none; }
+
+/* ---------- B6: the reveal ---------- */
+#rank-arena-root .ra2-ribbon {
+  position: absolute;
+  z-index: 6;
+  top: 12px;
+  left: 0;
+  padding: 6px 14px 5px 12px;
+  border-radius: 0 7px 7px 0;
+  font: 400 14px/1 var(--ra2-display);
+  text-transform: uppercase;
+  color: var(--ra-ink);
+  background: var(--ra-gold);
+  box-shadow: 0 4px 14px rgba(255, 201, 74, 0.45);
+  animation: ra2-ribbon-in 0.3s ease-out both;
+}
+#rank-arena-root .ra2-card.is-lower .ra2-art img { filter: grayscale(0.75) brightness(0.55); }
+#rank-arena-root .ra2-card.is-lower .ra2-val { color: #7D879A; }
+#rank-arena-root .ra2-mark {
+  position: absolute;
+  z-index: 6;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+#rank-arena-root .ra2-mark svg { width: 20px; height: 20px; }
+#rank-arena-root .ra2-mark--ok { background: var(--ra-win); }
+#rank-arena-root .ra2-mark--no { background: var(--ra-lose); }
+#rank-arena-root .ra2-card.is-correct {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 3px var(--ra-win), 0 0 40px rgba(var(--ra-win-rgb), 0.55), 0 16px 34px rgba(0, 0, 0, 0.5);
+}
+#rank-arena-root .ra2-card.is-correct .ra2-slot {
+  border-color: var(--ra-win);
+  background: radial-gradient(ellipse at 50% 120%, rgba(var(--ra-win-rgb), 0.35), rgba(8, 11, 20, 0.9) 70%);
+  animation: ra2-pop 0.2s ease-out 0.6s both;
+}
+#rank-arena-root .ra2-card.is-correct .ra2-val { color: var(--ra-win); text-shadow: 0 0 20px rgba(var(--ra-win-rgb), 0.6); }
+#rank-arena-root .ra2-card.is-wrong {
+  box-shadow: 0 0 0 3px var(--ra-lose), 0 0 40px rgba(var(--ra-lose-rgb), 0.5), 0 16px 34px rgba(0, 0, 0, 0.5);
+  animation: ra2-shake 0.36s ease-in-out 0.6s both;
+}
+#rank-arena-root .ra2-card.is-wrong .ra2-slot {
+  border-color: var(--ra-lose);
+  background: radial-gradient(ellipse at 50% 120%, rgba(var(--ra-lose-rgb), 0.35), rgba(8, 11, 20, 0.9) 70%);
+}
+#rank-arena-root .ra2-card.is-wrong .ra2-val { color: var(--ra-lose); text-shadow: none; }
+
+@keyframes ra2-pop { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ra2-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+@keyframes ra2-ribbon-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+
+/* The VS disc, with the stat as a pill under it; after a reveal it shows the gap. */
+#rank-arena-root .ra2-vs {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: calc(var(--ra2-cov) - 60px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#rank-arena-root .ra2-disc {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, #2C3556, var(--ra-ink) 70%);
+  box-shadow:
+    -6px 0 22px rgba(var(--ra-a-rgb), 0.55),
+    6px 0 22px rgba(var(--ra-b-rgb), 0.55);
+}
+#rank-arena-root .ra2-disc::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--ra-a), var(--ra-b));
+  box-shadow: 0 0 0 3px var(--ra-ink);
+}
+#rank-arena-root .ra2-disc b { font: 400 26px/1 var(--ra2-display); color: var(--ra-text); }
+#rank-arena-root .ra2-disc.is-gap b { font-size: 17px; color: var(--ra-gold); transform: translateY(-4px); }
+#rank-arena-root .ra2-disc.is-gap small {
+  position: absolute;
+  bottom: 14px;
+  font: 700 9px/1 var(--ra2-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ra-dim);
+}
+#rank-arena-root .ra2-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 4px;
+  border-radius: 999px;
+  background: rgba(11, 15, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font: 700 11px/1 var(--ra2-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ra-text);
+  white-space: nowrap;
+}
+#rank-arena-root .ra2-pill img { width: 22px; height: 22px; }
+
+/* ---------- B7: answer buttons ---------- */
+#rank-arena-root .ra2-actions { margin-top: 14px; }
+#rank-arena-root .ra2-picks { display: flex; gap: clamp(64px, 10%, 96px); }
+#rank-arena-root .ra2-pick {
+  --acc: var(--ra-a);
+  --acc-rgb: var(--ra-a-rgb);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--acc);
+  background: linear-gradient(0deg, rgba(var(--acc-rgb), 0.16), rgba(var(--acc-rgb), 0.16)), rgba(11, 15, 26, 0.9);
+  box-shadow: 0 0 18px rgba(var(--acc-rgb), 0.28);
+  font: 800 16px/1.15 var(--ra2-body);
+  color: var(--ra-text);
+  letter-spacing: 0.01em;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease, background-color 0.15s ease;
+}
+#rank-arena-root .ra2-pick--b { --acc: var(--ra-b); --acc-rgb: var(--ra-b-rgb); }
+#rank-arena-root .ra2-pick-name { overflow-wrap: anywhere; }
+#rank-arena-root .ra2-pick-arrow { color: var(--acc); font-size: 12px; flex: none; }
+#rank-arena-root .ra2-pick:hover:not(:disabled),
+#rank-arena-root .ra2-pick.is-selected {
+  transform: translateY(-2px);
+  box-shadow: 0 0 28px rgba(var(--acc-rgb), 0.5);
+  background: linear-gradient(0deg, rgba(var(--acc-rgb), 0.3), rgba(var(--acc-rgb), 0.3)), rgba(11, 15, 26, 0.9);
+}
+#rank-arena-root .ra2-pick:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
+#rank-arena-root .ra2-pick:focus-visible,
+#rank-arena-root .ra2-next:focus-visible,
+#rank-arena-root .ra2-confirm:focus-visible,
+#rank-arena-root .ra2-btn:focus-visible {
+  outline: 2px dashed rgba(240, 242, 247, 0.9);
+  outline-offset: 3px;
+}
+#rank-arena-root .ra2-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin: 0 auto;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ra-win);
+  color: var(--ra-ink);
+  font: 800 16px/1 var(--ra2-body);
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 22px rgba(var(--ra-win-rgb), 0.45);
+  cursor: pointer;
+  animation: ra2-fade-up 0.2s ease-out both;
+}
+@keyframes ra2-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- B9: the phone bar ---------- */
+#rank-arena-root .ra2-bar {
+  padding: 0.75rem 1rem;
+  background: linear-gradient(to top, var(--ra-ink) 75%, rgba(11, 15, 26, 0));
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+#rank-arena-root .ra2-bar .ra-touch-prompt { color: var(--ra-dim); }
+#rank-arena-root .ra2-bar .ra2-picks { gap: 10px; }
+#rank-arena-root .ra2-bar .ra2-pick { min-height: 56px; }
+#rank-arena-root .ra2-bar .ra2-next { width: 100%; min-height: 56px; }
+#rank-arena-root .ra2-bar.is-hidden {
+  transform: translateY(120%);
+  opacity: 0;
+  pointer-events: none;
+}
+#rank-arena-root .ra2-confirm {
+  --acc: var(--ra-a);
+  --acc-rgb: var(--ra-a-rgb);
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--acc);
+  color: var(--ra-ink);
+  font: 800 16px/1 var(--ra2-body);
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 26px rgba(var(--acc-rgb), 0.55);
+  cursor: pointer;
+}
+#rank-arena-root .ra2-confirm--b { --acc: var(--ra-b); --acc-rgb: var(--ra-b-rgb); }
+
+/* ---------- B10: results ---------- */
+#rank-arena-root .ra2-scrim {
+  background: rgba(11, 15, 26, 0.74);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+#rank-arena-root .ra2-results {
+  max-height: calc(100vh - 24px);
+  overflow: hidden auto;
+  border-radius: 22px 22px 0 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #151A2B, #0F1424);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45);
+  font-family: var(--ra2-body);
+}
+@media (min-width: 640px) {
+  #rank-arena-root .ra2-results { border-radius: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+}
+#rank-arena-root .ra2-close {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 15, 26, 0.7);
+  color: var(--ra-text);
+  cursor: pointer;
+}
+#rank-arena-root .ra2-results-art {
+  position: relative;
+  height: 118px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--ra-a-rgb), 0.3), transparent 70%),
+    url('../assets/arena/arena_bg.webp') center / cover no-repeat,
+    linear-gradient(180deg, #16204A, #0B0F1A);
+  overflow: hidden;
+}
+#rank-arena-root .ra2-results-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/arena/results_trophy.webp') center 28% / auto 150% no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse 22% 56% at 50% 48%, #000 38%, transparent 100%);
+  mask-image: radial-gradient(ellipse 22% 56% at 50% 48%, #000 38%, transparent 100%);
+}
+#rank-arena-root .ra2-results-body { padding: 10px 24px max(18px, env(safe-area-inset-bottom)); text-align: center; }
+#rank-arena-root .ra2-results-title {
+  margin: 4px 0 2px;
+  font: 400 30px/1.1 var(--ra2-display);
+  text-transform: uppercase;
+  color: var(--ra-text);
+}
+#rank-arena-root .ra2-results-sub { margin: 0; font-size: 14px; color: var(--ra-dim); }
+#rank-arena-root .ra2-bigscore {
+  margin: 8px 0 4px;
+  font: 400 64px/1 var(--ra2-display);
+  color: var(--ra-a);
+  text-shadow: 0 0 26px rgba(var(--ra-a-rgb), 0.45);
+}
+#rank-arena-root .ra2-bigscore small { font-size: 26px; color: #8B95A8; margin-left: 4px; text-shadow: none; }
+#rank-arena-root .ra2-bigscore.is-perfect { color: var(--ra-gold); text-shadow: 0 0 26px rgba(255, 201, 74, 0.5); }
+#rank-arena-root .ra2-bigscore.is-good { color: var(--ra-win); text-shadow: 0 0 26px rgba(var(--ra-win-rgb), 0.45); }
+#rank-arena-root .ra2-bigscore.is-low { color: var(--ra-lose); text-shadow: 0 0 22px rgba(var(--ra-lose-rgb), 0.35); }
+#rank-arena-root .ra2-results-line { margin: 6px 0 12px; font-size: 14px; font-weight: 500; color: var(--ra-dim); }
+#rank-arena-root .ra2-trail { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+#rank-arena-root .ra2-trail i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0);
+  transition: opacity 0.22s ease-out, transform 0.22s ease-out;
+}
+#rank-arena-root .ra2-trail i.is-in { opacity: 1; transform: scale(1); }
+#rank-arena-root .ra2-trail i svg { width: 14px; height: 14px; }
+#rank-arena-root .ra2-trail i.is-ok { background: rgba(var(--ra-win-rgb), 0.2); border: 1px solid rgba(var(--ra-win-rgb), 0.5); color: var(--ra-win); }
+#rank-arena-root .ra2-trail i.is-no { background: rgba(var(--ra-lose-rgb), 0.2); border: 1px solid rgba(var(--ra-lose-rgb), 0.5); color: var(--ra-lose); }
+#rank-arena-root .ra2-results-streak { margin: 0 0 14px; }
+#rank-arena-root .ra2-results-streak .ra2-streak {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 201, 74, 0.12);
+  border: 1px solid rgba(255, 201, 74, 0.3);
+  font-size: 14px;
+}
+#rank-arena-root .ra2-dot { color: rgba(255, 201, 74, 0.6); margin: 0 2px; }
+#rank-arena-root .ra2-results-actions { display: flex; flex-direction: column; gap: 10px; }
+#rank-arena-root .ra2-btn {
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 14px;
+  font: 700 16px/1 var(--ra2-body);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#rank-arena-root .ra2-btn--primary {
+  border: 0;
+  background: var(--ra-a);
+  color: var(--ra-ink);
+  box-shadow: 0 0 22px rgba(var(--ra-a-rgb), 0.45);
+}
+#rank-arena-root .ra2-btn--outline {
+  background: transparent;
+  color: var(--ra-text);
+  border: 2px solid var(--ra-b);
+}
+#rank-arena-root .ra2-btn--text {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ra-text);
+  font-size: 14px;
+}
+#rank-arena-root .ra2-btn--primary:hover,
+#rank-arena-root .ra2-btn--outline:hover { transform: translateY(-1px); }
+
+/* ---------- B12: Ranks podium ---------- */
+#rank-arena-root .ra2-podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+#rank-arena-root .ra2-podium-step {
+  flex: 1 1 0;
+  max-width: 150px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+#rank-arena-root .ra2-podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 14px/1.2 var(--ra2-body);
+  color: var(--ra-text);
+}
+#rank-arena-root .ra2-podium-score { font: 400 18px/1 var(--ra2-display); color: var(--ra-a); }
+#rank-arena-root .ra2-podium-block {
+  width: 100%;
+  margin-top: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px 10px 0 0;
+  font: 400 22px/1 var(--ra2-display);
+  color: rgba(240, 242, 247, 0.35);
+  background: linear-gradient(180deg, rgba(var(--ra-a-rgb), 0.22), rgba(21, 26, 43, 0.9));
+  border: 1px solid rgba(var(--ra-a-rgb), 0.3);
+  border-bottom: 0;
+}
+#rank-arena-root .ra2-podium-step.is-1 .ra2-podium-block { height: 74px; background: linear-gradient(180deg, rgba(255, 201, 74, 0.28), rgba(21, 26, 43, 0.9)); border-color: rgba(255, 201, 74, 0.45); }
+#rank-arena-root .ra2-podium-step.is-1 .ra2-podium-score { color: var(--ra-gold); }
+#rank-arena-root .ra2-podium-step.is-2 .ra2-podium-block { height: 52px; background: linear-gradient(180deg, rgba(var(--ra-b-rgb), 0.24), rgba(21, 26, 43, 0.9)); border-color: rgba(var(--ra-b-rgb), 0.4); }
+#rank-arena-root .ra2-podium-step.is-3 .ra2-podium-block { height: 38px; }
+#rank-arena-root .ra2-medal { display: block; }
+
+/* ---------- phones ---------- */
+@media (max-width: 639px) {
+  #rank-arena-root .ra2-look { --ra2-cov: 196px; }
+  #rank-arena-root .ra2-stage {
+    min-height: calc(100svh - 330px);
+    margin: 0 -4px;
+    padding: 10px 10px 14px;
+  }
+  #rank-arena-root .ra2-stage::before { background-position: center top; }
+  #rank-arena-root .ra2-board { grid-template-columns: 1fr auto; margin: 0 0 4px; gap: 8px; font-size: 11px; }
+  #rank-arena-root .ra2-board-l { display: none; }
+  #rank-arena-root .ra2-board--endless { grid-template-columns: 1fr auto auto; }
+  #rank-arena-root .ra2-board--endless .ra2-board-l { display: block; }
+  #rank-arena-root .ra2-pips { gap: 5px; justify-self: start; }
+  #rank-arena-root .ra2-pips i { width: 10px; height: 10px; }
+  #rank-arena-root .ra2-streak-full { display: none; }
+  #rank-arena-root .ra2-streak-short { display: inline; }
+  #rank-arena-root .ra2-board b { font-size: 18px; }
+  #rank-arena-root .ra2-q { font-size: 17px; margin: 6px 0 10px; gap: 8px; }
+  #rank-arena-root .ra2-q img { width: 28px; height: 28px; }
+  #rank-arena-root .ra2-row { gap: 10px; }
+  #rank-arena-root .ra2-name { font-size: 15px; }
+  #rank-arena-root .ra2-nameplate { left: 10px; right: 10px; bottom: 8px; }
+  #rank-arena-root .ra2-meta { font-size: 11px; margin-top: 5px; }
+  #rank-arena-root .ra2-chip--2 { display: none; }
+  #rank-arena-root .ra2-slot { margin: 8px 8px 10px; min-height: 64px; }
+  #rank-arena-root .ra2-val { font-size: min(28px, calc(125cqw / var(--len, 4))); }
+  #rank-arena-root .ra2-unit { font-size: 10.5px; letter-spacing: 0.1em; }
+  #rank-arena-root .ra2-vs { top: calc(var(--ra2-cov) * 0.4 - 28px); }
+  #rank-arena-root .ra2-disc { width: 56px; height: 56px; }
+  #rank-arena-root .ra2-disc b { font-size: 17px; }
+  #rank-arena-root .ra2-disc.is-gap b { font-size: 13px; transform: none; }
+  #rank-arena-root .ra2-disc.is-gap small { display: none; }
+  #rank-arena-root .ra2-pill { display: none; }
+  #rank-arena-root .ra2-ribbon { font-size: 11px; padding: 5px 10px 4px 9px; top: 8px; }
+  #rank-arena-root .ra2-mark { width: 32px; height: 32px; top: 8px; right: 8px; }
+  #rank-arena-root .ra2-actions { display: none; }
+  #rank-arena-root .ra2-trail { gap: 4px; flex-wrap: nowrap; }
+  #rank-arena-root .ra2-trail i { width: 27px; height: 27px; }
+  #rank-arena-root .ra2-results-body { padding-left: 18px; padding-right: 18px; }
+}
+/* Short laptops: the whole round, buttons included, inside the first screen. */
+@media (min-width: 640px) and (max-height: 700px) {
+  #rank-arena-root .ra2-look { --ra2-cov: 150px; }
+  #rank-arena-root .ra2-q { font-size: 20px; margin-bottom: 10px; }
+  #rank-arena-root .ra2-slot { min-height: 64px; }
+}
+
+/* Motion off: no pop, shake, ribbon slide or bar slide (count-up already obeys this). */
+@media (prefers-reduced-motion: reduce) {
+  #rank-arena-root .ra2-card,
+  #rank-arena-root .ra2-card .ra2-slot,
+  #rank-arena-root .ra2-ribbon,
+  #rank-arena-root .ra2-next,
+  #rank-arena-root .ra2-bar,
+  #rank-arena-root .ra2-stage::before,
+  #rank-arena-root .ra2-trail i { animation: none !important; transition: none !important; }
+}
+html.tag-reduced-motion #rank-arena-root .ra2-card,
+html.tag-reduced-motion #rank-arena-root .ra2-card .ra2-slot,
+html.tag-reduced-motion #rank-arena-root .ra2-ribbon,
+html.tag-reduced-motion #rank-arena-root .ra2-next,
+html.tag-reduced-motion #rank-arena-root .ra2-bar,
+html.tag-reduced-motion #rank-arena-root .ra2-stage::before,
+html.tag-reduced-motion #rank-arena-root .ra2-trail i { animation: none !important; transition: none !important; }

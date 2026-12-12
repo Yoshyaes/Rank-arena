@@ -3,6 +3,9 @@ import useCounter from '../hooks/useCounter';
 import useSwipeVote from '../hooks/useSwipeVote';
 import { COUNT_UP_MS } from '../hooks/useRevealHaptics';
 import { juicePress, juicePop, reducedMotion } from '../lib/touchKit';
+import { isArenaLook } from '../lib/look';
+import { statInfo, shortStat } from '../lib/stats';
+import mysteryCover from '../assets/arena/cover_mystery.webp';
 
 // Short labels for the per-card stat chip. The full label still appears in the
 // floating StatBadge between the two cards, so we don't need to repeat it here
@@ -29,7 +32,12 @@ const GameCard = forwardRef(function GameCard({
   onSwipeVote,
   // Short instruction shown on the selected card, e.g. "Tap again to lock in".
   selectedHint = null,
+  // Arena look only (visual pass 2026-12-11): which card this is, and after a
+  // reveal whether its stat came out 'higher', 'lower' or a 'tie'.
+  side = 'a',
+  rank = null,
 }, ref) {
+  const arena = isArenaLook();
   const [imgError, setImgError] = useState(false);
   const innerRef = useRef(null);
   const setRefs = useCallback((node) => {
@@ -58,6 +66,7 @@ const GameCard = forwardRef(function GameCard({
     duration: 600,
     shouldAnimate: isRevealing,
     statCategory,
+    format: arena ? (v) => shortStat(v, statCategory) : null,
   });
 
   // B4 changed the unpicked-correct card's state from 'winner' to 'idle' (it
@@ -79,6 +88,80 @@ const GameCard = forwardRef(function GameCard({
     const t = setTimeout(() => juicePop(innerRef.current), reducedMotion() ? 0 : COUNT_UP_MS);
     return () => clearTimeout(t);
   }, [isCorrect]);
+
+  if (arena) {
+    // Arena look: a trading card. The title sits on the art, the frame is
+    // drawn above the cover (so it is whole), and the stat is a lit slot in
+    // the card's own colour (cyan left, violet right).
+    const info = statInfo(statCategory);
+    const slotText = showStat ? displayValue : '?';
+    const hasCover = !!game?.cover_url && !imgError;
+    const swipeState = swipeToVote && !disabled ? (swipe.armed ? 'armed' : swipe.dragging ? 'drag' : 'ready') : undefined;
+    const cls = [
+      'tag-card', 'ra2-card', `ra2-card--${side === 'b' ? 'b' : 'a'}`, `is-${cardState}`,
+      rank ? `is-${rank}` : '', showStat ? 'is-revealed' : '',
+      disabled && cardState === 'idle' && !showStat ? 'is-waiting' : '',
+    ].filter(Boolean).join(' ');
+    return (
+      <button
+        ref={setRefs}
+        onClick={handleClick}
+        {...handlers}
+        data-swipe={swipeState}
+        aria-label={game?.title ? `Select ${game.title}` : 'Select this game'}
+        disabled={disabled || (cardState !== 'idle' && cardState !== 'selected')}
+        className={cls}
+        style={{ touchAction: swipeToVote && !disabled ? 'none' : undefined }}
+      >
+        {swipe.dragging && (
+          <div className="ra-swipe-chip" data-armed={swipe.armed ? 'true' : 'false'} aria-hidden="true">
+            <span className="ra-swipe-arrow">&uarr;</span>
+            {swipe.armed ? 'Release to vote' : 'Swipe up to vote'}
+          </div>
+        )}
+        {!swipe.dragging && cardState === 'selected' && selectedHint && (
+          <div className="ra-swipe-chip ra-select-hint" aria-hidden="true">{selectedHint}</div>
+        )}
+        {rank === 'higher' && <span className="ra2-ribbon" aria-hidden="true">Higher</span>}
+        {(isCorrect || isWrong) && (
+          <span className={`ra2-mark ${isCorrect ? 'ra2-mark--ok' : 'ra2-mark--no'}`} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
+              <path d={isCorrect ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12'} />
+            </svg>
+          </span>
+        )}
+
+        <div className="ra2-art">
+          {hasCover ? (
+            <img
+              src={game.cover_url}
+              alt={game?.title}
+              loading="lazy"
+              width={640}
+              height={400}
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <img className="ra2-art-mystery" src={mysteryCover} alt="" width={640} height={438} />
+          )}
+          <div className="ra2-nameplate">
+            <h3 className="ra2-name">{game?.title || 'Loading...'}</h3>
+            <div className="ra2-meta">
+              {game?.year ? <span className="ra2-year">{game.year}</span> : null}
+              {game?.genre?.slice(0, 2).map((g, i) => (
+                <span key={g} className={`ra2-chip${i ? ' ra2-chip--2' : ''}`}>{g}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="ra2-slot" style={{ '--len': Math.max(3, String(slotText).length) }}>
+          <span className="ra2-val">{slotText}</span>
+          <span className="ra2-unit">{info.unit}</span>
+        </div>
+      </button>
+    );
+  }
 
   const ringClass = isSelected
     ? 'ring-2 ring-tag-cyan ring-offset-2 ring-offset-tag-void'

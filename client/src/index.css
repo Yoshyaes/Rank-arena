@@ -2,6 +2,7 @@
 @import './theme/tokens.css';
 @import './theme/animations.css';
 @import './theme/components.css';
+@import './theme/arena-v2.css';
 
 @tailwind base;
 @tailwind components;

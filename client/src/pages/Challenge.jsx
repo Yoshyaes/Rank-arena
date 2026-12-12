@@ -12,6 +12,9 @@ import StatBadge from '../components/StatBadge';
 import ActionButtons from '../components/ActionButtons';
 import ResultsModal from '../components/ResultsModal';
 import RawgCredit from '../components/RawgCredit';
+import ArenaPlayfield, { rankFor } from '../components/ArenaPlayfield';
+import { Scoreboard } from '../components/Arena';
+import { isArenaLook } from '../lib/look';
 
 const AUTO_ADVANCE_MS = 1500;
 
@@ -40,6 +43,7 @@ export default function Challenge() {
   } = useGame('challenge');
 
   const inputMode = useInputMode();
+  const arena = isArenaLook();
   const { selectedCard, twoStep, handleCardTap, handleConfirm, resetSelection, selectCard, voteNow } =
     useMobileConfirm(makeChoice, currentRound, { touch: inputMode === 'touch' });
   // Phase 2 touch: haptic ticks while the stats count up, then success/fail.
@@ -64,10 +68,12 @@ export default function Challenge() {
     resetSelection();
   }, [currentRound, resetSelection]);
 
-  // R5: move focus to card A whenever a new round renders.
+  // R5: move focus to card A whenever a new round renders. The arena look
+  // (plan B8) only does this for keyboard players, so on load card A no
+  // longer looks already picked to everyone else.
   useEffect(() => {
-    if (state === STATES.IDLE) cardARef.current?.focus();
-  }, [currentRound, state, STATES.IDLE]);
+    if (state === STATES.IDLE && (!arena || inputMode === 'keyboard')) cardARef.current?.focus();
+  }, [currentRound, state, STATES.IDLE, arena, inputMode]);
 
   // R5: auto-advance 1.5s after a reveal; any key or tap skips the wait.
   useEffect(() => {
@@ -169,6 +175,83 @@ export default function Challenge() {
     );
   }
 
+  const resultsModal = (
+    <ResultsModal
+      visible={state === STATES.GAME_OVER && isComplete}
+      score={score}
+      totalRounds={totalRounds}
+      results={results}
+      statCategory={statCategory}
+      statLabel={statLabel}
+      challengeNumber={challengeData?.challengeNumber}
+      date={challengeData?.date}
+      streak={streak}
+      mode="challenge"
+      onPlayEndless={() => navigate('/endless')}
+      onViewLeaderboard={() => navigate('/leaderboard')}
+    />
+  );
+
+  if (arena) {
+    const cardProps = (side) => ({
+      game: side === 'a' ? gameA : gameB,
+      statValue: side === 'a' ? gameAStat : gameBStat,
+      statCategory,
+      statLabel,
+      cardState: getCardState(side),
+      onClick: () => handleCardTap(side),
+      disabled: buttonsDisabled,
+      swipeToVote: canSwipe,
+      onSwipeVote: () => voteNow(side),
+      selectedHint,
+      isRevealing,
+      side,
+      rank: rankFor(side, gameAStat, gameBStat, isRevealing),
+    });
+    return (
+      <div className="ra2-page">
+        <ArenaPlayfield
+          ready={state !== STATES.LOADING}
+          statCategory={statCategory}
+          statA={gameAStat}
+          statB={gameBStat}
+          revealed={isRevealing}
+          board={(
+            <Scoreboard
+              mode="challenge"
+              number={challengeData?.challengeNumber}
+              round={Math.min(currentRound + 1, totalRounds)}
+              total={totalRounds}
+              results={results}
+              score={score}
+              streak={streak.current}
+              revealing={state !== STATES.IDLE}
+            />
+          )}
+          // Keyed by round: a new matchup mounts fresh cards, so the last
+          // reveal's frame and dimmed art never fade out over the new games.
+          cardA={<GameCard key={`a${currentRound}`} ref={cardARef} {...cardProps('a')} />}
+          cardB={<GameCard key={`b${currentRound}`} ref={cardBRef} {...cardProps('b')} />}
+          actions={(
+            <ActionButtons
+              onHigher={() => handleCardTap('a')}
+              onLower={() => handleCardTap('b')}
+              disabled={buttonsDisabled}
+              gameATitle={gameA?.title}
+              gameBTitle={gameB?.title}
+              selectedCard={selectedCard}
+              onConfirm={handleConfirm}
+              statCategory={statCategory}
+              inputMode={inputMode}
+              onNext={state === STATES.NEXT_ROUND ? nextRound : null}
+            />
+          )}
+        />
+        {resultsModal}
+      </div>
+    );
+  }
+
   return (
     <div className="py-6">
       {/* Header info */}
@@ -258,20 +341,7 @@ export default function Challenge() {
       <RawgCredit />
 
       {/* Results modal */}
-      <ResultsModal
-        visible={state === STATES.GAME_OVER && isComplete}
-        score={score}
-        totalRounds={totalRounds}
-        results={results}
-        statCategory={statCategory}
-        statLabel={statLabel}
-        challengeNumber={challengeData?.challengeNumber}
-        date={challengeData?.date}
-        streak={streak}
-        mode="challenge"
-        onPlayEndless={() => navigate('/endless')}
-        onViewLeaderboard={() => navigate('/leaderboard')}
-      />
+      {resultsModal}
     </div>
   );
 }
