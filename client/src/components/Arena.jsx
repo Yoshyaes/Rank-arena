@@ -126,13 +126,13 @@ export function QuestionLine({ statCategory }) {
   );
 }
 
-/** B1/B6: the VS disc between the cards; after a reveal it shows the gap. */
-export function VsDisc({ statCategory, statA, statB, revealed }) {
+/** B1/B6: the VS disc between the cards; its ring spins while a pick is checked, and after a reveal it shows the gap. */
+export function VsDisc({ statCategory, statA, statB, revealed, checking = false }) {
   const info = statInfo(statCategory);
   const gap = revealed ? statGap(statA, statB, statCategory) : null;
   return (
     <div className="ra2-vs" aria-hidden="true">
-      <div className={`ra2-disc${gap ? ' is-gap' : ''}`}>
+      <div className={`ra2-disc${gap ? ' is-gap' : ''}${checking ? ' is-checking' : ''}`}>
         {gap ? (<><b>{gap}</b>{gap !== 'TIE' && <small>gap</small>}</>) : <b>VS</b>}
       </div>
       <div className="ra2-pill">

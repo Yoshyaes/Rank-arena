@@ -32,6 +32,7 @@ export default function Challenge() {
     gameAStat,
     gameBStat,
     isCorrect,
+    pendingChoice,
     score,
     results,
     error,
@@ -130,7 +131,7 @@ export default function Challenge() {
 
   function getCardState(side) {
     if (state === STATES.IDLE && selectedCard === side) return 'selected';
-    if (state === STATES.ROUND_ACTIVE && selectedCard === side) return 'selected';
+    if (state === STATES.ROUND_ACTIVE && pendingChoice === side) return 'locked';
     if (state === STATES.IDLE || state === STATES.ROUND_ACTIVE || state === STATES.LOADING) {
       return 'idle';
     }
@@ -155,6 +156,8 @@ export default function Challenge() {
   const isRevealing = state === STATES.REVEALING || state === STATES.NEXT_ROUND ||
     (state === STATES.GAME_OVER && results.length > 0 && !isComplete);
   const buttonsDisabled = state !== STATES.IDLE;
+  // Picked, and waiting on the server for the two stats.
+  const checking = state === STATES.ROUND_ACTIVE;
 
   if (state === STATES.LOADING && !error) {
     return (
@@ -205,6 +208,7 @@ export default function Challenge() {
       onSwipeVote: () => voteNow(side),
       selectedHint,
       isRevealing,
+      checking,
       side,
       rank: rankFor(side, gameAStat, gameBStat, isRevealing),
     });
@@ -216,6 +220,7 @@ export default function Challenge() {
           statA={gameAStat}
           statB={gameBStat}
           revealed={isRevealing}
+          checking={checking}
           board={(
             <Scoreboard
               mode="challenge"
@@ -225,7 +230,7 @@ export default function Challenge() {
               results={results}
               score={score}
               streak={streak.current}
-              revealing={state !== STATES.IDLE}
+              revealing={state !== STATES.IDLE && !checking}
             />
           )}
           // Keyed by round: a new matchup mounts fresh cards, so the last
@@ -243,6 +248,7 @@ export default function Challenge() {
               onConfirm={handleConfirm}
               statCategory={statCategory}
               inputMode={inputMode}
+              lockedSide={pendingChoice}
               onNext={state === STATES.NEXT_ROUND ? nextRound : null}
             />
           )}

@@ -32,6 +32,9 @@ export default function useGame(mode = 'challenge') {
   const [gameAStat, setGameAStat] = useState(null);
   const [gameBStat, setGameBStat] = useState(null);
   const [isCorrect, setIsCorrect] = useState(null);
+  // The side just picked, from the click until the server's answer is in. The
+  // screen uses it to show the pick landed (a mouse click selects nothing).
+  const [pendingChoice, setPendingChoice] = useState(null);
   const [score, setScore] = useState(0);
   const [results, setResults] = useState([]);
   const [error, setError] = useState(null);
@@ -159,6 +162,7 @@ export default function useGame(mode = 'challenge') {
     if (state !== STATES.IDLE) return;
 
     setState(STATES.ROUND_ACTIVE);
+    setPendingChoice(choice);
     setGameAStat(null);
     setGameBStat(null);
     setIsCorrect(null);
@@ -174,6 +178,7 @@ export default function useGame(mode = 'challenge') {
       setGameAStat(result.game_a_stat);
       setGameBStat(result.game_b_stat);
       setIsCorrect(result.correct);
+      setPendingChoice(null);
       setState(STATES.REVEALING);
       // Telemetry (Phase 3): the first correct pick is this game's first
       // success; the kit sends only the first call on a page.
@@ -231,6 +236,7 @@ export default function useGame(mode = 'challenge') {
 
     } catch (err) {
       setError(err.message);
+      setPendingChoice(null);
       setState(STATES.IDLE);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- finishGame uses only stable setters + deps already listed
@@ -333,6 +339,7 @@ export default function useGame(mode = 'challenge') {
     gameAStat,
     gameBStat,
     isCorrect,
+    pendingChoice,
     score,
     results,
     error,

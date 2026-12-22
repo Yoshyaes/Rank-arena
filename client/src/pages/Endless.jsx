@@ -47,6 +47,7 @@ export default function Endless() {
     gameAStat,
     gameBStat,
     isCorrect,
+    pendingChoice,
     score,
     results,
     error,
@@ -141,7 +142,7 @@ export default function Endless() {
 
   function getCardState(side) {
     if (state === STATES.IDLE && selectedCard === side) return 'selected';
-    if (state === STATES.ROUND_ACTIVE && selectedCard === side) return 'selected';
+    if (state === STATES.ROUND_ACTIVE && pendingChoice === side) return 'locked';
     if (state === STATES.IDLE || state === STATES.ROUND_ACTIVE || state === STATES.LOADING) {
       return 'idle';
     }
@@ -162,6 +163,8 @@ export default function Endless() {
 
   const isRevealing = state === STATES.REVEALING || state === STATES.NEXT_ROUND;
   const buttonsDisabled = state !== STATES.IDLE;
+  // Picked, and waiting on the server for the two stats.
+  const checking = state === STATES.ROUND_ACTIVE;
 
   if (state === STATES.LOADING && !error) {
     return (
@@ -210,6 +213,7 @@ export default function Endless() {
       onSwipeVote: () => voteNow(side),
       selectedHint,
       isRevealing,
+      checking,
       side,
       rank: rankFor(side, gameAStat, gameBStat, isRevealing),
     });
@@ -221,6 +225,7 @@ export default function Endless() {
           statA={gameAStat}
           statB={gameBStat}
           revealed={isRevealing}
+          checking={checking}
           board={<Scoreboard mode="endless" score={score} best={getPersonalBest()} />}
           // Keyed by round: a new matchup mounts fresh cards, so the last
           // reveal's frame and dimmed art never fade out over the new games.
@@ -237,6 +242,7 @@ export default function Endless() {
               onConfirm={handleConfirm}
               statCategory={statCategory}
               inputMode={inputMode}
+              lockedSide={pendingChoice}
               onNext={state === STATES.NEXT_ROUND ? nextRound : null}
             />
           )}

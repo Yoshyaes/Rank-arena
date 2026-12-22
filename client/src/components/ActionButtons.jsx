@@ -1,4 +1,5 @@
 import useAdClearance from '../hooks/useAdClearance';
+import useSlow from '../hooks/useSlow';
 import { haptic } from '../lib/touchKit';
 import { isArenaLook } from '../lib/look';
 
@@ -140,22 +141,28 @@ function ArenaActionButtons({
   onHigher, onLower, disabled = false,
   gameATitle, gameBTitle, selectedCard, onConfirm,
   inputMode = 'touch', onNext = null,
+  // The side just picked, while the server is being asked for the answer.
+  lockedSide = null,
 }) {
   const nameA = gameATitle || 'Left';
   const nameB = gameBTitle || 'Right';
   const adClearance = useAdClearance();
   const canConfirm = !!(selectedCard && onConfirm && !disabled);
-  // The bar hides while a reveal plays; once the round can move on it offers Next.
-  const barHidden = disabled && !onNext;
+  const slow = useSlow(!!lockedSide);
+  // The bar stays put while the pick is checked, hides while a reveal plays,
+  // and offers Next once the round can move on.
+  const barHidden = disabled && !onNext && !lockedSide;
+  const pickState = (side) => (lockedSide === side ? ' is-locked' : !lockedSide && selectedCard === side ? ' is-selected' : '');
+  const spinner = <span className="ra2-spin" aria-hidden="true" />;
 
   const pickA = (
     <button
       type="button"
       onClick={() => { haptic('tap', 15); onHigher(); }}
       disabled={disabled}
-      className={`ra2-pick ra2-pick--a${selectedCard === 'a' ? ' is-selected' : ''}`}
+      className={`ra2-pick ra2-pick--a${pickState('a')}`}
     >
-      <span className="ra2-pick-arrow" aria-hidden="true">&#9664;</span>
+      {lockedSide === 'a' ? spinner : <span className="ra2-pick-arrow" aria-hidden="true">&#9664;</span>}
       <span className="ra2-pick-name">{nameA}</span>
     </button>
   );
@@ -164,10 +171,10 @@ function ArenaActionButtons({
       type="button"
       onClick={() => { haptic('tap', 15); onLower(); }}
       disabled={disabled}
-      className={`ra2-pick ra2-pick--b${selectedCard === 'b' ? ' is-selected' : ''}`}
+      className={`ra2-pick ra2-pick--b${pickState('b')}`}
     >
       <span className="ra2-pick-name">{nameB}</span>
-      <span className="ra2-pick-arrow" aria-hidden="true">&#9654;</span>
+      {lockedSide === 'b' ? spinner : <span className="ra2-pick-arrow" aria-hidden="true">&#9654;</span>}
     </button>
   );
   const next = onNext ? (
@@ -199,6 +206,8 @@ function ArenaActionButtons({
           <>
             {!disabled ? (
               <p className="ra-touch-prompt" aria-live="polite">{barPrompt(inputMode, !!selectedCard)}</p>
+            ) : lockedSide ? (
+              <p className="ra-touch-prompt" aria-hidden="true">{slow ? 'Still checking the numbers...' : 'Checking the numbers...'}</p>
             ) : null}
             {canConfirm ? (
               <button

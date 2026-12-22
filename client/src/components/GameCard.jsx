@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect, forwardRef } from 'react';
 import useCounter from '../hooks/useCounter';
 import useSwipeVote from '../hooks/useSwipeVote';
+import useSlow from '../hooks/useSlow';
 import { COUNT_UP_MS } from '../hooks/useRevealHaptics';
 import { juicePress, juicePop, reducedMotion } from '../lib/touchKit';
 import { isArenaLook } from '../lib/look';
@@ -23,7 +24,7 @@ const GameCard = forwardRef(function GameCard({
   statValue,
   statCategory,
   statLabel,
-  cardState = 'idle', // 'idle' | 'selected' | 'correct' | 'wrong' | 'winner'
+  cardState = 'idle', // 'idle' | 'selected' | 'locked' | 'correct' | 'wrong' | 'winner'
   onClick,
   disabled = false,
   isRevealing = false,
@@ -36,8 +37,11 @@ const GameCard = forwardRef(function GameCard({
   // reveal whether its stat came out 'higher', 'lower' or a 'tie'.
   side = 'a',
   rank = null,
+  // Arena look only: a pick is in and the server is being asked for the stats.
+  checking = false,
 }, ref) {
   const arena = isArenaLook();
+  const slow = useSlow(checking);
   const [imgError, setImgError] = useState(false);
   const innerRef = useRef(null);
   const setRefs = useCallback((node) => {
@@ -75,8 +79,9 @@ const GameCard = forwardRef(function GameCard({
   // so the fix for the badge silently broke the reveal for that card too.
   // isRevealing is the real "has this round been answered" signal; use that
   // instead of overloading cardState for both jobs.
-  const showStat = isRevealing || (cardState !== 'idle' && cardState !== 'selected');
-  const isSelected = cardState === 'selected';
+  const showStat = isRevealing || (cardState !== 'idle' && cardState !== 'selected' && cardState !== 'locked');
+  const isLocked = cardState === 'locked';
+  const isSelected = cardState === 'selected' || isLocked;
   const isCorrect = cardState === 'correct';
   const isWinner = cardState === 'winner';
   const isWrong = cardState === 'wrong';
@@ -101,6 +106,7 @@ const GameCard = forwardRef(function GameCard({
       'tag-card', 'ra2-card', `ra2-card--${side === 'b' ? 'b' : 'a'}`, `is-${cardState}`,
       rank ? `is-${rank}` : '', showStat ? 'is-revealed' : '',
       disabled && cardState === 'idle' && !showStat ? 'is-waiting' : '',
+      checking && !showStat ? 'is-checking' : '',
     ].filter(Boolean).join(' ');
     return (
       <button
@@ -121,6 +127,14 @@ const GameCard = forwardRef(function GameCard({
         )}
         {!swipe.dragging && cardState === 'selected' && selectedHint && (
           <div className="ra-swipe-chip ra-select-hint" aria-hidden="true">{selectedHint}</div>
+        )}
+        {isLocked && (
+          <div className="ra-swipe-chip ra-select-hint ra2-locked" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+            Locked in
+          </div>
         )}
         {rank === 'higher' && <span className="ra2-ribbon" aria-hidden="true">Higher</span>}
         {(isCorrect || isWrong) && (
@@ -156,8 +170,17 @@ const GameCard = forwardRef(function GameCard({
         </div>
 
         <div className="ra2-slot" style={{ '--len': Math.max(3, String(slotText).length) }}>
-          <span className="ra2-val">{slotText}</span>
-          <span className="ra2-unit">{info.unit}</span>
+          {checking && !showStat ? (
+            <>
+              <span className="ra2-val ra2-scan" aria-hidden="true"><i>?</i><i>?</i><i>?</i></span>
+              <span className="ra2-unit">{slow ? 'Still checking' : 'Checking'}</span>
+            </>
+          ) : (
+            <>
+              <span className="ra2-val">{slotText}</span>
+              <span className="ra2-unit">{info.unit}</span>
+            </>
+          )}
         </div>
       </button>
     );

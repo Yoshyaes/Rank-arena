@@ -16,7 +16,7 @@ export function rankFor(side, statA, statB, revealed) {
 }
 
 export default function ArenaPlayfield({
-  board, statCategory, ready, cardA, cardB, statA, statB, revealed, actions,
+  board, statCategory, ready, cardA, cardB, statA, statB, revealed, checking = false, actions,
 }) {
   return (
     <ArenaStage ready={ready}>
@@ -24,10 +24,12 @@ export default function ArenaPlayfield({
       <QuestionLine statCategory={statCategory} />
       <div className="ra2-row">
         <div className="flex-1 min-w-0 ra2-col">{cardA}</div>
-        <VsDisc statCategory={statCategory} statA={statA} statB={statB} revealed={revealed} />
+        <VsDisc statCategory={statCategory} statA={statA} statB={statB} revealed={revealed} checking={checking} />
         <div className="flex-1 min-w-0 ra2-col">{cardB}</div>
       </div>
       {actions}
+      {/* Screen readers: the pick landed and the answer is on its way. */}
+      <p className="ra2-sr" role="status">{checking ? 'Locked in. Checking the numbers.' : ''}</p>
       <RawgCredit />
     </ArenaStage>
   );
